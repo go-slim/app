@@ -17,14 +17,16 @@ import (
 // It provides a modular architecture where servlets can be registered, started, and stopped
 // in a controlled manner with dependency management and graceful shutdown.
 type App struct {
-	mu       sync.RWMutex    // Protects concurrent access to app state
-	ctx      context.Context // Application context for cancellation and propagation
-	config   *Config         // Application configuration
-	servlets servlets        // Registered servlets sorted by priority
-	kernel   *slim.Slim      // HTTP router and middleware handler
-	started  chan struct{}   // Signal channel indicating app has started
-	exit     chan chan error // Channel for shutdown coordination
-	logger   *l4g.Logger     // Application logger
+	mu       sync.RWMutex       // Protects concurrent access to app state
+	ctx      context.Context    // Application context for cancellation and propagation
+	cancel   context.CancelFunc // Function to cancel the application context
+	config   *Config            // Application configuration
+	servlets servlets           // Registered servlets sorted by priority
+	kernel   *slim.Slim         // HTTP router and middleware handler
+	started  chan struct{}      // Signal channel indicating app has started
+	exit     chan chan error    // Channel for shutdown coordination
+	shutdown chan struct{}      // Channel to signal shutdown completion
+	logger   *l4g.Logger        // Application logger
 }
 
 // New creates a new application instance with the provided configuration.
@@ -37,15 +39,21 @@ type App struct {
 // Returns:
 //   - *App: A new application instance ready for servlet registration
 func New(config Config) *App {
-	app := &App{
-		ctx:     config.Context,
-		config:  &config,
-		started: make(chan struct{}),
-		exit:    make(chan chan error),
-		logger:  config.Logger,
+	// Create a cancelable context for shutdown coordination
+	baseCtx := config.Context
+	if baseCtx == nil {
+		baseCtx = context.Background()
 	}
-	if app.ctx == nil {
-		app.ctx = context.Background()
+	ctx, cancel := context.WithCancel(baseCtx)
+
+	app := &App{
+		ctx:      ctx,
+		cancel:   cancel,
+		config:   &config,
+		started:  make(chan struct{}),
+		exit:     make(chan chan error),
+		shutdown: make(chan struct{}),
+		logger:   config.Logger,
 	}
 	if app.logger == nil {
 		app.logger = l4g.Default()
@@ -179,6 +187,7 @@ func (s *App) initServlets() error {
 func (s *App) configureKernel() error {
 	kernel := slim.New()
 	kernel.Debug = s.config.Debug
+	kernel.HideBanner = s.config.HideBanner
 	s.config.touchKernel(kernel)
 	s.kernel = kernel
 	return nil
@@ -213,8 +222,8 @@ func (s *App) bootstrap() error {
 func (s *App) startWebServer() {
 	addr := s.config.Server.Addr
 	if addr == nil {
-		host := env.String("SERVER_ADDR", "0.0.0.0")
-		port := env.Int("SERVER_PORT", 1234)
+		host := env.String("SERVER_ADDR")
+		port := env.Int("SERVER_PORT")
 
 		var err error
 		addr, err = net.ResolveTCPAddr("tcp", fmt.Sprintf("%s:%d", host, port))
@@ -256,16 +265,29 @@ func (s *App) startWebServer() {
 // listenExit handles graceful shutdown by stopping all servlets and closing the server
 func (s *App) listenExit() {
 	errChan := <-s.exit
+
 	// Stop registered servlets in reverse order
 	for i := len(s.servlets) - 1; i >= 0; i-- {
 		servlet := s.servlets[i]
 		if ex := servlet.stop(); ex != nil {
-			s.logger.Error("servlet stop failed", l4g.String("servlet", servlet.Name()), l4g.Err(ex))
+			s.logger.Error(
+				"failed to stop servlet",
+				l4g.String("servlet", servlet.Name()),
+				l4g.Err(ex),
+			)
 		}
 		s.emit(Stopped, servlet.Name())
 	}
+
 	// Close the HTTP server
 	errChan <- s.kernel.Close()
+
+	select {
+	case <-s.shutdown:
+	default:
+		// Signal that shutdown is complete
+		close(s.shutdown)
+	}
 }
 
 // Stop gracefully shuts down the application.
@@ -294,10 +316,14 @@ func (s *App) Stop() error {
 
 	select {
 	case <-s.started:
+		// Cancel the context to signal shutdown to any waiting functions
+		s.cancel()
 		exit := make(chan error)
 		s.exit <- exit
 		return <-exit
 	default:
+		// Cancel the context even if not started, in case Run() is waiting
+		s.cancel()
 		return nil
 	}
 }

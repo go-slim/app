@@ -29,7 +29,7 @@ func TestLifecycle(t *testing.T) {
 }
 
 func TestRuntimeContext(t *testing.T) {
-	app := New(testConfig())
+	app := New(Config{})
 	servlet := &testServlet{name: "test", priority: 10}
 
 	ctx := &RuntimeContext{
@@ -50,7 +50,7 @@ func TestRuntimeContext(t *testing.T) {
 }
 
 func TestRuntimeContextSetState(t *testing.T) {
-	app := New(testConfig())
+	app := New(Config{})
 	servlet := &testServlet{name: "test", priority: 10}
 
 	ctx := &RuntimeContext{
@@ -79,7 +79,7 @@ func TestRuntimeContextSetState(t *testing.T) {
 }
 
 func TestRuntimeContextEmit(t *testing.T) {
-	app := New(testConfig())
+	app := New(Config{})
 	servlet := &testServlet{name: "test", priority: 10}
 
 	ctx := &RuntimeContext{
@@ -115,7 +115,7 @@ func TestRuntimeContextEmit(t *testing.T) {
 }
 
 func TestRuntimeContextWatchs(t *testing.T) {
-	app := New(testConfig())
+	app := New(Config{})
 	servlet := &testServlet{name: "test", priority: 10}
 
 	ctx := &RuntimeContext{
@@ -170,7 +170,7 @@ func TestRuntimeContextWatchs(t *testing.T) {
 }
 
 func TestInitialContext(t *testing.T) {
-	app := New(testConfig())
+	app := New(Config{})
 	servlet := &testServlet{name: "test", priority: 10}
 
 	runtimeCtx := &RuntimeContext{

@@ -91,7 +91,7 @@ func TestSimpleServletLifecycle(t *testing.T) {
 		priority: 10,
 	}
 
-	app := New(testConfig())
+	app := New(Config{})
 	servlet := &simpleServlet{
 		Servlet: baseServlet,
 		ctx: &RuntimeContext{
@@ -162,7 +162,7 @@ func TestSimpleServletLifecycleErrors(t *testing.T) {
 				stopError:  tt.stopError,
 			}
 
-			app := New(testConfig())
+			app := New(Config{})
 			servlet := &simpleServlet{
 				Servlet: baseServlet,
 				ctx: &RuntimeContext{

@@ -175,7 +175,7 @@ func TestConfigTouchKernel(t *testing.T) {
 // Mock implementations for testing
 type mockValidator struct{}
 
-func (v *mockValidator) Validate(i interface{}) error {
+func (v *mockValidator) Validate(i any) error {
 	return nil
 }
 

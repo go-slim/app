@@ -48,6 +48,9 @@ type Config struct {
 	// Logger is the application logger that will be used throughout the framework.
 	// If nil, l4g.Default() will be used.
 	Logger *l4g.Logger
+	// HideBanner controls whether to display the application startup banner.
+	// If true, the banner will not be printed when the application starts.
+	HideBanner bool
 }
 
 // ServerConfig holds HTTP server configuration including network settings,

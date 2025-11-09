@@ -68,7 +68,13 @@ func Run() error {
 
 	ch := make(chan os.Signal, 1)
 	signal.Notify(ch, syscall.SIGTERM, syscall.SIGINT)
-	l4g.Info("Received signal " + (<-ch).String())
 
-	return Stop()
+	// Wait for either OS signal or shutdown completion
+	select {
+	case sig := <-ch:
+		l4g.Info("Received signal " + sig.String())
+		return Stop()
+	case <-app.shutdown:
+		return nil
+	}
 }

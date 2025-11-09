@@ -18,7 +18,7 @@ func TestGlobalInit(t *testing.T) {
 	defer func() { app = originalApp }()
 
 	// Reset global app
-	app = New(testConfig())
+	app = New(Config{})
 
 	// Test initialization
 	config := Config{
@@ -51,7 +51,7 @@ func TestGlobalUse(t *testing.T) {
 	defer func() { app = originalApp }()
 
 	// Reset global app
-	app = New(testConfig())
+	app = New(Config{})
 
 	servlet1 := &appMockServlet{name: "global-servlet1", priority: 10}
 	servlet2 := &appMockServlet{name: "global-servlet2", priority: 20}
@@ -73,7 +73,7 @@ func TestGlobalStart(t *testing.T) {
 	defer func() { app = originalApp }()
 
 	// Reset global app
-	app = New(testConfig())
+	app = New(Config{})
 
 	servlet1 := &appMockServlet{name: "global-servlet1", priority: 10}
 
@@ -105,7 +105,7 @@ func TestGlobalStop(t *testing.T) {
 	defer func() { app = originalApp }()
 
 	// Reset global app
-	app = New(testConfig())
+	app = New(Config{})
 
 	servlet1 := &appMockServlet{name: "global-servlet1", priority: 10}
 
@@ -136,7 +136,7 @@ func TestGlobalStopNotStarted(t *testing.T) {
 	defer func() { app = originalApp }()
 
 	// Reset global app
-	app = New(testConfig())
+	app = New(Config{})
 
 	// Test Stop function on not started app
 	err := Stop()
@@ -151,7 +151,7 @@ func TestGlobalRun(t *testing.T) {
 	defer func() { app = originalApp }()
 
 	// Reset global app
-	app = New(testConfig())
+	app = New(Config{})
 
 	servlet1 := &appMockServlet{name: "global-servlet1", priority: 10}
 
@@ -200,7 +200,7 @@ func TestGlobalRunStartError(t *testing.T) {
 	defer func() { app = originalApp }()
 
 	// Reset global app
-	app = New(testConfig())
+	app = New(Config{})
 
 	servlet1 := &appMockServlet{name: "global-servlet1", priority: 10, startError: errors.New("start failed")}
 
@@ -226,7 +226,7 @@ func TestGlobalConcurrency(t *testing.T) {
 	defer func() { app = originalApp }()
 
 	// Reset global app
-	app = New(testConfig())
+	app = New(Config{})
 
 	// Test concurrent global function calls
 	var wg sync.WaitGroup
@@ -236,7 +236,7 @@ func TestGlobalConcurrency(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			config := testConfig()
+			config := Config{}
 			config.Debug = i%2 == 0 // Alternate debug setting
 			config.Context = context.Background()
 			Init(config)
